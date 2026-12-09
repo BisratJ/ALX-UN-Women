@@ -70,4 +70,4 @@ SQL Editor from the final W12 Summary sheet and is never updated by the weekly u
 
 ## Backups (free plan has none)
 
-After each upload the dashboard offers to download a backup file. Keep those files somewhere private: they contain learner details.
+Use **Version Snapshots > Export backup** to download a backup file whenever you want one. Keep those files somewhere private: they contain learner details.

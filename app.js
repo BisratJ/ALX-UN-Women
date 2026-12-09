@@ -825,7 +825,6 @@
       await refreshSnapshots();
       await loadSnapshot(publishedId);
       stagedDA = null;
-      setTimeout(() => { if (confirm('Published. The free database plan has no automatic backups: download a backup file of this version now? (recommended)')) exportBackup(); }, 300);
       ['da'].forEach(p => {
         const slot = document.getElementById(`${p}Dropzone`);
         if (slot) slot.classList.remove('valid-loaded', 'invalid-error');
