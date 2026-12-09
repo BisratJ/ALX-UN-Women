@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ALX Enterprise x UN Women Learner Operations & Analytics Dashboard: Operational visibility and support for sponsored female university learners in Cybersecurity and Data Analytics.">
+  <title>ALX Enterprise x UN Women | Learner Operations & Analytics</title>
+  
+  <!-- DNS Prefetch & Preconnect for Performance -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,900;1,400;1,600&display=swap" rel="stylesheet">
+  
+  <!-- Favicon (ALX Enterprise mark) -->
+  <link rel="icon" type="image/x-icon" href="assets/favicon.ico?v=5.0" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/alx-favicon.png?v=5.0">
+  <link rel="apple-touch-icon" href="assets/alx-favicon-180.png?v=5.0">
+
+  <link rel="stylesheet" href="styles.css?v=7.2">
+</head>
+<body>
+
+  <!-- Loading Overlay -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">Initializing ALX Enterprise Dashboard...</div>
+  </div>
+
+  <!-- Admin Login Modal -->
+  <div class="modal-overlay hidden" id="adminLoginModal" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="loginModalTitle">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 6px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Sign in
+        </h3>
+        <button class="modal-close-btn" id="loginModalClose" aria-label="Close login modal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Sign in with your authorised account to see learner details. Administrators also get the data upload tools.</p>
+
+        <div class="form-group">
+          <label class="form-label" for="authEmail">Email</label>
+          <input type="email" class="form-input" id="authEmail" placeholder="you@organisation.org" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="authPassword">Password</label>
+          <input type="password" class="form-input" id="authPassword" placeholder="Enter password" autocomplete="current-password">
+        </div>
+        <div class="login-error hidden" id="loginError">Invalid email or password.</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" id="loginCancelBtn">Cancel</button>
+        <button class="btn btn-brand" id="loginSubmitBtn">Sign in</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Version History & Snapshot Manager Modal -->
+  <div class="modal-overlay hidden" id="versionHistoryModal" role="dialog" aria-modal="true" aria-labelledby="versionModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 class="modal-title" id="versionModalTitle">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 6px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Dataset Version History &amp; Snapshots
+        </h3>
+        <button class="modal-close-btn" id="versionModalClose" aria-label="Close version history modal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Every device sees the published version. Open any version to review that week; this only changes your own view.</p>
+
+        <!-- Active Version Info -->
+        <div class="active-version-banner">
+          <div class="version-badge-pill">Published version: <span id="currentVersionTag">v1.0 · Live Dataset</span></div>
+          <div class="version-meta-text">Last updated <strong id="currentVersionTime">Not yet saved</strong></div>
+        </div>
+
+        <!-- Snapshots Table -->
+        <div class="snapshots-table-wrapper">
+          <table class="smart-table snapshots-table" id="snapshotsTable">
+            <thead>
+              <tr>
+                <th>Version Name</th>
+                <th>Created</th>
+                <th>Last Updated</th>
+                <th>Learners</th>
+                <th>Status</th>
+                <th class="th-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="snapshotsTableBody">
+              <!-- Injected dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline hidden" id="backToPublishedBtn">Back to published</button>
+        <button class="btn btn-outline hidden" id="importLegacyBtn" title="Copy versions saved in this browser to the shared database">Import from this browser</button>
+        <button class="btn btn-outline hidden" id="exportBackupBtn" title="Download the version you are viewing as JSON">Export backup</button>
+        <button class="btn btn-brand hidden" id="createSnapshotBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          <span>Save copy as new version</span>
+        </button>
+        <button class="btn btn-outline" id="closeVersionModalBtn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-wrapper">
+
+    <!-- Top Header Navigation Bar -->
+    <header class="top-header">
+      <div class="header-container">
+        <div class="brand-group">
+          <div class="logo-box">
+            <img src="assets/alx-logo-white-transparent.svg" alt="ALX Enterprise Logo" class="alx-logo-img alx-logo-dark">
+            <img src="assets/alx-logo-transparent.svg" alt="ALX Enterprise Logo" class="alx-logo-img alx-logo-light">
+          </div>
+          <div class="brand-divider"></div>
+          <div class="partner-box">
+            <img src="assets/un-women-logo.png" alt="UN Women Logo" class="un-women-logo-img">
+          </div>
+        </div>
+
+        <div class="header-controls">
+          <div class="version-tag-pill" id="headerVersionPill" title="Dataset Version">
+            <span class="pulse-dot"></span>
+            <span id="versionLabel">v1.0 · Live Dataset</span>
+          </div>
+
+          <div class="status-pill">
+            <span id="lastUpdated">Last Updated</span>
+          </div>
+
+          <div class="mode-switch-container" role="radiogroup" aria-label="Dashboard Mode">
+            <button class="mode-switch-btn active" id="viewModeBtn" aria-label="Switch to Executive View">
+              <svg class="btn-icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>Executive View</span>
+            </button>
+            <button class="mode-switch-btn hidden" id="adminModeBtn" aria-label="Switch to Admin Data Operations">
+              <svg class="btn-icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>Admin Data Ops</span>
+            </button>
+          </div>
+
+          <button class="btn btn-outline btn-sm auth-btn" id="authBtn" type="button">Sign in</button>
+
+          <button class="theme-toggle-btn" id="themeToggle" title="Switch color theme" aria-label="Toggle theme">
+            <span class="theme-icon-box" id="themeIconContainer">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            </span>
+          </button>
+
+          <!-- Hamburger Menu Toggle Button (Mobile Only) -->
+          <button class="hamburger-toggle-btn" id="hamburgerToggleBtn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobileNavMenu">
+            <svg class="hamburger-icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+            <svg class="hamburger-icon-close hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Navigation Drawer / Dropdown Menu -->
+      <div class="mobile-nav-menu hidden" id="mobileNavMenu" role="navigation" aria-label="Mobile Navigation Menu">
+        <div class="mobile-nav-container">
+          <div class="version-tag-pill mobile-version-pill" id="mobileHeaderVersionPill" title="Click to view Version History">
+            <span class="pulse-dot"></span>
+            <span id="mobileVersionLabel">v1.0 · Live Dataset</span>
+          </div>
+
+          <button class="btn btn-outline mobile-auth-btn" id="mobileAuthBtn" type="button">Sign in</button>
+
+          <div class="mobile-nav-actions" role="radiogroup" aria-label="Mobile Dashboard Mode">
+            <button class="mobile-mode-btn active" id="mobileViewModeBtn" aria-label="Switch to Executive View">
+              <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>Executive View</span>
+            </button>
+            <button class="mobile-mode-btn hidden" id="mobileAdminModeBtn" aria-label="Switch to Admin Data Operations">
+              <svg class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>Admin Data Ops</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <div class="notice-banner hidden" id="connectionError" role="alert">
+        <span>Cannot reach the database right now. Check your connection. If this continues, the free database may be paused: an administrator can restore it from the Supabase dashboard.</span>
+        <button class="btn btn-outline btn-sm" id="retryConnectionBtn" type="button">Retry</button>
+      </div>
+      <div class="notice-banner hidden" id="setupNeeded" role="alert">
+        The dashboard is not connected to its database yet. Add the Supabase URL and anon key to <code>config.js</code> (see SETUP.md).
+      </div>
+      <div class="notice-banner notice-viewing hidden" id="viewingBanner" role="status">
+        <span>Viewing <strong id="viewingBannerLabel"></strong>, not the published version. Only you see this.</span>
+        <button class="btn btn-outline btn-sm" id="backToPublishedBannerBtn" type="button">Back to published</button>
+      </div>
+      
+      <!-- Admin Dual File Upload & Version Panel (Admin Mode) -->
+      <section class="admin-panel hidden" id="adminBanner">
+        <div class="card admin-upload-card">
+          <div class="admin-card-head">
+            <div>
+              <h2 class="admin-headline">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 6px;"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                Dual CSV Upload &amp; Weekly Snapshot Control
+              </h2>
+              <p class="admin-subtext">Upload the two Summary CSV files exported from the Google Sheet (for example W26_DA_Summary_1209). Publishing saves a new version that every device sees.</p>
+            </div>
+            
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-outline" id="openVersionModalBtn" aria-label="Version history and snapshots">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>Version Snapshots</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Week Label Meta Input -->
+          <div class="week-label-box" style="margin-bottom: 16px;">
+            <label for="weekLabelInput" class="form-label" style="font-weight: 600; font-size: 12px; margin-bottom: 4px; display: block; color: var(--text-main);">
+              Snapshot Week Label / Report Date
+            </label>
+            <input type="text" id="weekLabelInput" class="form-input" placeholder="e.g. Week 26 - 2026-12-09" style="max-width: 380px;">
+          </div>
+
+          <div class="registered-row">
+            <div>
+              <label for="registeredDa" class="form-label reg-label">Registered learners: Data Analytics</label>
+              <input type="number" min="0" step="1" id="registeredDa" class="form-input" placeholder="e.g. 325">
+            </div>
+            <p class="reg-help">Total enrolled in Data Analytics (the master list). It sets the Registered KPI and the Pending Activation count for this version. Cybersecurity has finished and keeps fixed final figures.</p>
+          </div>
+          
+          <!-- Dual Upload Slots Grid -->
+          <div class="dual-dropzone-grid">
+            
+            <!-- DA Upload Slot -->
+            <div class="dropzone-slot" id="daDropzone">
+              <div class="slot-header">
+                <span class="slot-badge da-badge">DA</span>
+                <span class="slot-title">Data Analytics Summary CSV</span>
+              </div>
+              <div class="slot-body">
+                <div class="drop-icon-wrapper small">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="12" y2="12"/><line x1="15" y1="15" x2="12" y2="12"/></svg>
+                </div>
+                <div class="slot-file-name" id="daFileName">W[X]_DA_Summary_[MMDD].csv</div>
+                <div class="slot-status-text" id="daFileStatus">Drag &amp; drop or click to select .csv file</div>
+                <input type="file" id="daFileInput" accept=".csv" style="display: none;">
+                <button class="btn btn-outline btn-sm" onclick="document.getElementById('daFileInput').click()" style="margin-top: 8px;">Select DA CSV</button>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="validation-report hidden" id="validationReport" role="status"></div>
+
+          <!-- Process Action -->
+          <div class="upload-action-row" style="margin-top: 16px; display: flex; align-items: center; justify-content: space-between;">
+            <div class="upload-feedback" id="uploadStatus">Select the Data Analytics (DA) summary CSV to update the dashboard.</div>
+            <button class="btn btn-brand" id="processCsvBtn" disabled style="min-width: 200px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              Parse &amp; Update Dashboard
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Global Program Filter Toolbar -->
+      <section class="section-block program-toolbar-block">
+        <div class="program-toolbar-card">
+          <span class="program-toolbar-label">Program View:</span>
+          <div class="pill-tabs program-tabs" id="programFilterTabs" role="tablist" aria-label="Program View Filter">
+            <button class="pill-tab active" data-program="all" role="tab" aria-selected="true">Combined View (CS + DA)</button>
+            <button class="pill-tab" data-program="cs" role="tab" aria-selected="false">Cybersecurity (CS)</button>
+            <button class="pill-tab" data-program="da" role="tab" aria-selected="false">Data Analytics (DA)</button>
+          </div>
+          <div id="csFinalNote" class="csfinal-note hidden"></div>
+        </div>
+      </section>
+
+      <!-- Executive Summary KPI Cards -->
+      <section class="section-block">
+        <div class="section-heading">
+          <div>
+            <h1 class="headline-primary">Executive Summary</h1>
+            <p class="subheadline">Performance across sponsored female university learners in Cybersecurity and Data Analytics</p>
+          </div>
+          <div class="quick-stats-badge">
+            <span class="highlight-number" id="totalLearnersBadge">0</span> Learners Enrolled
+          </div>
+        </div>
+
+        <div class="kpi-grid-container" id="kpiGrid">
+          <!-- KPI Cards injected dynamically -->
+        </div>
+      </section>
+
+      <!-- Learner Journey Funnel & Classification Analytics -->
+      <section class="section-block">
+        <div class="grid-split-2 grid-equal-height">
+          
+          <!-- Funnel Progress Card -->
+          <div class="card card-funnel-equal">
+            <div class="card-header-flex">
+              <div>
+                <h2 class="card-title">Learner Journey Funnel</h2>
+                <p class="card-subtitle">From enrolled learners through activation to on-track status</p>
+              </div>
+            </div>
+
+            <div class="funnel-container-refined" id="funnelDisplay">
+              <!-- Funnel steps injected dynamically -->
+            </div>
+          </div>
+
+          <!-- Learner Classification Distribution Doughnut Chart -->
+          <div class="card card-chart-equal">
+            <div class="card-header-flex">
+              <div>
+                <h2 class="card-title">Learner Classification Breakdown</h2>
+                <p class="card-subtitle">Cohort distribution across Activation and Performance categories</p>
+              </div>
+            </div>
+
+            <div class="chart-layout-flex">
+              <div class="chart-canvas-wrapper">
+                <canvas id="healthChartOverall"></canvas>
+                <div class="chart-center-overlay">
+                  <span class="overlay-value" id="chartCenterTotal">0</span>
+                  <span class="overlay-label">Learners</span>
+                </div>
+              </div>
+              <div class="health-legend-list" id="healthLegendList">
+                <!-- Legend injected dynamically -->
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Full-Width Classification Methodology & Business Rules Reference -->
+      <section class="section-block">
+        <div class="card methodology-card-full">
+          <div class="methodology-header">
+            <div class="methodology-title-group">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--accent-primary);"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              <div>
+                <h2 class="card-title">Classification Methodology &amp; Business Rules</h2>
+                <p class="card-subtitle">Rules applied by the weekly Google Sheet that produces the Summary files; the dashboard displays them as exported</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="methodology-4col-grid">
+            <!-- Activated Card -->
+            <div class="methodology-full-card card-activated">
+              <div class="method-card-head">
+                <span class="status-indicator-dot dot-activated"></span>
+                <span class="method-badge badge-activated">Activated</span>
+              </div>
+              <div class="method-rules">
+                <div class="rule-group">
+                  <span class="rule-track-tag">Data Analytics</span>
+                  <span class="rule-text">Reached WALX_C#1 or later, or enrolment marked active in the tracker</span>
+                </div>
+                <div class="rule-group">
+                  <span class="rule-track-tag">Cyber Security</span>
+                  <span class="rule-text">LMS Overall Score &gt; 0%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Not Activated Card -->
+            <div class="methodology-full-card card-not-activated">
+              <div class="method-card-head">
+                <span class="status-indicator-dot dot-not-activated"></span>
+                <span class="method-badge badge-not-activated">Not Activated</span>
+              </div>
+              <div class="method-rules">
+                <div class="rule-group">
+                  <span class="rule-track-tag">Data Analytics</span>
+                  <span class="rule-text">Not yet in the tracker with a known class and no active enrolment</span>
+                </div>
+                <div class="rule-group">
+                  <span class="rule-track-tag">Cyber Security</span>
+                  <span class="rule-text">LMS Overall Score = 0%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- On Track Card -->
+            <div class="methodology-full-card card-on-track">
+              <div class="method-card-head">
+                <span class="status-indicator-dot dot-on-track"></span>
+                <span class="method-badge badge-on-track">On Track</span>
+              </div>
+              <div class="method-rules">
+                <div class="rule-group">
+                  <span class="rule-track-tag">Data Analytics</span>
+                  <span class="rule-text">Highest class PF-2_rolling or later (level 5+: PF-2, DA-3, DA-4, DA-5, PF-3, PF-4, PF-5)</span>
+                </div>
+                <div class="rule-group">
+                  <span class="rule-track-tag">Cyber Security</span>
+                  <span class="rule-text">LMS Overall Score of 50% or more</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Off Track Card -->
+            <div class="methodology-full-card card-lagging">
+              <div class="method-card-head">
+                <span class="status-indicator-dot dot-lagging"></span>
+                <span class="method-badge badge-lagging">Off Track</span>
+              </div>
+              <div class="method-rules">
+                <div class="rule-group">
+                  <span class="rule-track-tag">Data Analytics</span>
+                  <span class="rule-text">Highest class WALX_C#1, DA-1, PF-1 or DA-2 (levels 1 to 4)</span>
+                </div>
+                <div class="rule-group">
+                  <span class="rule-track-tag">Cyber Security</span>
+                  <span class="rule-text">LMS Overall Score above 0% and below 50%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Actionable Learner Directory & Action Matrix -->
+      <section class="section-block" id="tableSection">
+        <div class="card card-table-wrapper">
+          <div class="table-header-bar">
+            <div>
+              <h2 class="card-title">Learner Directory &amp; Action Matrix</h2>
+              <p class="card-subtitle">Filter by classification status and export target lists for intervention outreach</p>
+            </div>
+            
+            <button class="btn btn-brand" id="exportCsvBtn" aria-label="Export learner list to CSV">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              <span>Export Outreach List (CSV)</span>
+            </button>
+          </div>
+
+          <!-- Filter Toolbar -->
+          <div class="filter-toolbar">
+            <div class="search-input-group">
+              <span class="search-prefix-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </span>
+              <input type="text" id="searchInput" placeholder="Search name, email, phone, or track..." autocomplete="off">
+              <button class="clear-search-btn hidden" id="clearSearchBtn" title="Clear search" aria-label="Clear search">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+
+            <div class="filter-select-group">
+              <!-- Activation Filter Chips -->
+              <div class="filter-chips" id="activationChips" role="radiogroup" aria-label="Filter by activation status">
+                <button class="chip active" data-activation="" role="radio" aria-checked="true">All Activation</button>
+                <button class="chip chip-activated" data-activation="Activated" role="radio" aria-checked="false">Activated</button>
+                <button class="chip chip-not-activated" data-activation="Not Activated" role="radio" aria-checked="false">Not Activated</button>
+              </div>
+
+              <!-- Performance Filter Chips -->
+              <div class="filter-chips" id="performanceChips" role="radiogroup" aria-label="Filter by performance status">
+                <button class="chip active" data-performance="" role="radio" aria-checked="true">All Status</button>
+                <button class="chip chip-on-track" data-performance="On Track" role="radio" aria-checked="false">On Track</button>
+                <button class="chip chip-lagging" data-performance="Off Track" role="radio" aria-checked="false">Off Track</button>
+              </div>
+
+              <!-- Track Select Filter -->
+              <select class="custom-select" id="filterTrack" aria-label="Filter by Track">
+                <option value="">All Tracks</option>
+                <option value="Cybersecurity">Cybersecurity (CS)</option>
+                <option value="Data Analytics">Data Analytics (DA)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Learner Data Table -->
+          <div class="table-responsive">
+            <table class="smart-table" id="learnerTable" role="table">
+              <thead>
+                <tr>
+                  <th data-sort="full_name" class="th-sortable" role="columnheader" aria-sort="none">Learner Name <span class="sort-icon">&#8597;</span></th>
+                  <th data-sort="email" class="th-sortable" role="columnheader" aria-sort="none">Email <span class="sort-icon">&#8597;</span></th>
+                  <th data-sort="phone" class="th-sortable" role="columnheader" aria-sort="none">Phone <span class="sort-icon">&#8597;</span></th>
+                  <th data-sort="track" class="th-sortable" role="columnheader" aria-sort="none">Track <span class="sort-icon">&#8597;</span></th>
+                  <th data-sort="detail" class="th-sortable" role="columnheader" aria-sort="none">Program Detail <span class="sort-icon">&#8597;</span></th>
+                  <th data-sort="activation_status" class="th-sortable" role="columnheader" aria-sort="none">Activation <span class="sort-icon">&#8597;</span></th>
+                  <th data-sort="performance_status" class="th-sortable" role="columnheader" aria-sort="none">Performance <span class="sort-icon">&#8597;</span></th>
+                </tr>
+              </thead>
+              <tbody id="learnerTableBody">
+                <!-- Table rows injected dynamically -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Table Pagination Footer -->
+          <div class="table-pagination-footer">
+            <div class="results-info" id="resultCount">Showing 0 learners</div>
+            <div class="pagination-controls" id="pagination">
+              <!-- Pagination buttons -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- App Footer -->
+    <footer class="app-footer">
+      <div class="footer-container">
+        <div class="footer-brand">
+          <span class="footer-logo">ALX Enterprise x UN Women</span>
+          <span class="footer-copy">Learner Operations &amp; Analytics</span>
+        </div>
+        <div class="footer-meta">
+          <span>Data Pipeline Status: <strong id="footerTimestamp">Loaded</strong></span>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script src="vendor/chart-4.4.7.umd.min.js"></script>
+  <script src="vendor/supabase-js-2.120.0.umd.js"></script>
+  <script src="config.js?v=7.2"></script>
+  <script src="js/cs-final.js?v=7.2"></script>
+  <script src="js/rules.js?v=7.2"></script>
+  <script src="js/store.js?v=7.2"></script>
+  <script src="app.js?v=7.2"></script>
+</body>
+</html>

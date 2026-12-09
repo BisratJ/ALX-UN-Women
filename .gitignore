@@ -1,0 +1,11 @@
+# learner data must never be committed
+*.xlsx
+*Learner Data*.csv
+*_Summary_*.csv
+.DS_Store
+.agents/
+.claude/
+node_modules/
+seed-data.js
+supabase/.branches/
+supabase/.temp/
