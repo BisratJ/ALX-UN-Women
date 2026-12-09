@@ -800,10 +800,11 @@
     const label = (document.getElementById('weekLabelInput')?.value || '').trim();
     if (!label) { showStatus('Enter a week label for this version.', 'error'); return; }
 
+    if (!(document.getElementById('registeredDa')?.value || '').trim()) { showStatus('Enter the Registered learners: Data Analytics number first (the master list total).', 'error'); document.getElementById('registeredDa')?.focus(); return; }
     const reg = readRegistered();
     if (!reg.ok) { showStatus('Registered learners must be whole numbers (0 or more).', 'error'); return; }
     const daN = stagedDA.parsed.learners.length;
-    if (reg.da < daN) { showStatus(`Registered DA (${reg.da}) is lower than the ${daN} learners in the DA file.`, 'error'); return; }
+    if (reg.da < daN) { showStatus(`Registered DA (${reg.da}) is lower than the ${daN} learners in the DA file. Enter the master list total.`, 'error'); return; }
 
     const prev = snapshotsMeta.find(x => x.id === publishedId);
     const prevDa = prev ? ((prev.kpis && prev.kpis.da && prev.kpis.da.total_onboarded) || 0) : 0;
